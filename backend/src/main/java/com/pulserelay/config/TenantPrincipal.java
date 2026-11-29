@@ -22,6 +22,7 @@ public class TenantPrincipal implements UserDetails {
     private UUID tenantId;
     private String organizationName;
     private String contactEmail;
+    private String status;
 
     /**
      * Create a TenantPrincipal from a Tenant entity.
@@ -30,7 +31,8 @@ public class TenantPrincipal implements UserDetails {
         return new TenantPrincipal(
             tenant.getId(),
             tenant.getOrganizationName(),
-            tenant.getContactEmail()
+            tenant.getContactEmail(),
+            tenant.getStatus().toString()
         );
     }
 

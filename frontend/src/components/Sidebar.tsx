@@ -5,26 +5,31 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTenant } from '../context/TenantContext';
 
 interface SidebarProps {
-  onLogout: () => void;
+  onLogout?: () => void;
   tenantName?: string;
 }
 
-export const Sidebar = ({ onLogout, tenantName }: SidebarProps) => {
+export const Sidebar = ({ tenantName }: SidebarProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
+  const { clearTenant } = useTenant();
 
-  const handleLogout = () => {
-    onLogout();
+  const handleLogout = async () => {
+    await clearTenant();
     navigate('/login');
   };
 
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', icon: '📊' },
+    { path: '/notifications', label: 'Notifications', icon: '📬' },
+    { path: '/delivery-monitoring', label: 'Delivery Monitoring', icon: '📦' },
     { path: '/templates', label: 'Templates', icon: '📋' },
     { path: '/policies', label: 'Routing Policies', icon: '🛣️' },
-    { path: '/test-delivery', label: 'Test Delivery', icon: '✉️' }
+    { path: '/test-delivery', label: 'Test Delivery', icon: '✉️' },
+    { path: '/developer-settings', label: 'Developer Settings', icon: '⚙️' }
   ];
 
   const getLinkClass = ({ isActive }: { isActive: boolean }) => {

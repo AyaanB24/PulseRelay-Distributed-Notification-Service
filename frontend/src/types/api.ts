@@ -11,6 +11,42 @@ export type DeliveryStatus = 'ACCEPTED' | 'DELIVERED' | 'FAILED' | 'PERMANENT_FA
 export type NotificationStatus = 'PENDING' | 'PROCESSING' | 'RETRYING' | 'DELIVERED' | 'FAILED';
 export type TenantStatus = 'ACTIVE' | 'SUSPENDED';
 
+// ===== Auth =====
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  status: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+}
+
+export interface AuthTenant {
+  id: string;
+  organizationName: string;
+  status: TenantStatus;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: AuthUser;
+  tenant: AuthTenant;
+  roles: string[];
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  fullName: string;
+  organizationName: string;
+  organizationEmail: string;
+}
+
 // ===== Tenant =====
 
 export interface TenantInfo {

@@ -33,14 +33,42 @@ export const apiConfig = {
   // API key header name
   apiKeyHeader: 'X-API-KEY',
   adminSecretHeader: 'X-ADMIN-SECRET',
-  idempotencyKeyHeader: 'Idempotency-Key'
+  idempotencyKeyHeader: 'Idempotency-Key',
+  
+  // JWT headers
+  authorizationHeader: 'Authorization',
+  refreshTokenHeader: 'X-Refresh-Token'
 };
 
 export const apiEndpoints = {
+  // Auth endpoints
+  auth: {
+    register: '/v1/auth/register',
+    login: '/v1/auth/login',
+    refresh: '/v1/auth/refresh',
+    logout: '/v1/auth/logout',
+    googleCallback: '/v1/auth/google/callback'
+  },
+
+  // User endpoints (deprecated - use tenant.apiKeys instead)
+  user: {
+    apiKeys: {
+      list: '/v1/tenant/api-keys',
+      create: '/v1/tenant/api-keys',
+      rotate: (id: string) => `/v1/tenant/api-keys/${id}`,
+      revoke: (id: string) => `/v1/tenant/api-keys/${id}`
+    }
+  },
+
   // Tenant endpoints
   tenant: {
     me: '/v1/tenant/me',
-    registerAdmin: '/v1/admin/tenants'
+    registerAdmin: '/v1/admin/tenants',
+    apiKeys: {
+      list: '/v1/tenant/api-keys',
+      create: '/v1/tenant/api-keys',
+      revoke: (id: string) => `/v1/tenant/api-keys/${id}`
+    }
   },
 
   // Notification endpoints
@@ -70,5 +98,14 @@ export const apiEndpoints = {
     delete: (id: string) => `/v1/routing-policies/${id}`,
     enable: (id: string) => `/v1/routing-policies/${id}/enable`,
     disable: (id: string) => `/v1/routing-policies/${id}/disable`
+  },
+
+  // Dashboard endpoints
+  dashboard: {
+    metrics: '/v1/dashboard/metrics',
+    recent: '/v1/dashboard/recent',
+    statusDistribution: '/v1/dashboard/status-distribution',
+    listNotifications: '/v1/dashboard/notifications',
+    getNotification: (id: string) => `/v1/dashboard/notifications/${id}`
   }
 };

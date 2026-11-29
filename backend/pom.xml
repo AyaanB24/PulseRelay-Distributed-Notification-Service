@@ -162,7 +162,29 @@
 					</execution>
 				</executions>
 			</plugin>
+			<!-- Surefire Plugin: Configure test execution to activate 'test' profile -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>-Dspring.profiles.active=test</argLine>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
+
+	<!-- Maven Profiles -->
+	<profiles>
+		<!-- Test Profile: Uses H2 in-memory database for testing -->
+		<profile>
+			<id>test</id>
+			<activation>
+				<property>
+					<name>spring.profiles.active</name>
+					<value>test</value>
+				</property>
+			</activation>
+		</profile>
+	</profiles>
 
 </project>

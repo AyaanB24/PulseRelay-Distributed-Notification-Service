@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,6 +37,7 @@ public class RoutingPolicyController {
      * POST /api/v1/routing-policies
      */
     @PostMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<RoutingPolicyResponse> createPolicy(
             Authentication authentication,
             @Valid @RequestBody RoutingPolicyRequest request) {
@@ -53,6 +55,7 @@ public class RoutingPolicyController {
      * GET /api/v1/routing-policies
      */
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<RoutingPolicyResponse>> listPolicies(Authentication authentication) {
         log.info("GET /routing-policies - Listing policies");
 
@@ -68,6 +71,7 @@ public class RoutingPolicyController {
      * GET /api/v1/routing-policies/{policyId}
      */
     @GetMapping("/{policyId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<RoutingPolicyResponse> getPolicy(
             Authentication authentication,
             @PathVariable UUID policyId) {
@@ -85,6 +89,7 @@ public class RoutingPolicyController {
      * PUT /api/v1/routing-policies/{policyId}
      */
     @PutMapping("/{policyId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<RoutingPolicyResponse> updatePolicy(
             Authentication authentication,
             @PathVariable UUID policyId,
@@ -103,6 +108,7 @@ public class RoutingPolicyController {
      * PATCH /api/v1/routing-policies/{policyId}/enable
      */
     @PatchMapping("/{policyId}/enable")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<RoutingPolicyResponse> enablePolicy(
             Authentication authentication,
             @PathVariable UUID policyId) {
@@ -120,6 +126,7 @@ public class RoutingPolicyController {
      * PATCH /api/v1/routing-policies/{policyId}/disable
      */
     @PatchMapping("/{policyId}/disable")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<RoutingPolicyResponse> disablePolicy(
             Authentication authentication,
             @PathVariable UUID policyId) {
@@ -137,6 +144,7 @@ public class RoutingPolicyController {
      * DELETE /api/v1/routing-policies/{policyId}
      */
     @DeleteMapping("/{policyId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> deletePolicy(
             Authentication authentication,
             @PathVariable UUID policyId) {

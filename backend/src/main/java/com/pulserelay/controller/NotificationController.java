@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -92,6 +93,7 @@ public class NotificationController {
      * @return NotificationResponse with notificationId and status
      */
     @PostMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<NotificationResponse> submitNotification(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody NotificationRequest request) {
@@ -191,6 +193,7 @@ public class NotificationController {
      * @return RetryDeliveryResponse with delivery result and retry status
      */
     @PostMapping("/test-delivery")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<RetryDeliveryResponse> testDelivery(
             @Valid @RequestBody TestDeliveryRequest request) {
 

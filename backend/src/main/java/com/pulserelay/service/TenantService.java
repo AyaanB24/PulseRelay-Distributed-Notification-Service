@@ -55,6 +55,35 @@ public class TenantService {
     }
 
     /**
+     * Create a new tenant (without validation, for internal use)
+     * 
+     * @param tenant The tenant entity to create
+     * @return The saved tenant
+     */
+    @Transactional
+    public Tenant createTenant(Tenant tenant) {
+        if (tenant.getStatus() == null) {
+            tenant.setStatus(Tenant.TenantStatus.ACTIVE);
+        }
+        tenant = tenantRepository.save(tenant);
+        log.info("Tenant created: {} (ID: {})", tenant.getOrganizationName(), tenant.getId());
+        return tenant;
+    }
+
+    /**
+     * Update an existing tenant
+     * 
+     * @param tenant The tenant entity to update
+     * @return The updated tenant
+     */
+    @Transactional
+    public Tenant updateTenant(Tenant tenant) {
+        tenant = tenantRepository.save(tenant);
+        log.info("Tenant updated: {}", tenant.getId());
+        return tenant;
+    }
+
+    /**
      * Get a tenant by ID.
      * 
      * @param tenantId The tenant ID

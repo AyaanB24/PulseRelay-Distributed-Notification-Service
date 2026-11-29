@@ -72,16 +72,17 @@ spring:
 
   # Mail Configuration for SMTP (Phase 09)
   mail:
-    host: ${PULSERELAY_SMTP_HOST:localhost}
-    port: ${PULSERELAY_SMTP_PORT:1025}
-    username: ${PULSERELAY_SMTP_USERNAME:}
-    password: ${PULSERELAY_SMTP_PASSWORD:}
+    host: ${PULSERELAY_SMTP_HOST:smtp.gmail.com}
+    port: ${PULSERELAY_SMTP_PORT:587}
+    username: ${PULSERELAY_SMTP_USERNAME:your-email@gmail.com}
+    password: ${PULSERELAY_SMTP_PASSWORD:your-app-password-16-chars}
     properties:
       mail:
         smtp:
-          auth: ${PULSERELAY_SMTP_AUTH:false}
+          auth: ${PULSERELAY_SMTP_AUTH:true}
           starttls:
-            enable: ${PULSERELAY_SMTP_STARTTLS:false}
+            enable: ${PULSERELAY_SMTP_STARTTLS:true}
+            required: true
 
 # PulseRelay Application Configuration
 pulserelay:

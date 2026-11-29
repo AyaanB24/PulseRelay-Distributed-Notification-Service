@@ -3,18 +3,22 @@
  * Router setup and authentication flow
  */
 
-import { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { httpClient } from './services/http';
-import { TenantInfo } from './types/api';
-import { apiEndpoints } from './config/api';
+import { useTenant } from './context/TenantContext';
+import { TenantProvider } from './context/TenantContext';
 
 // Pages
 import { LoginPage } from './pages/LoginPage';
+import { SignupPage } from './pages/SignupPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { AccessDeniedPage } from './pages/AccessDeniedPage';
 import { TemplatesPage } from './pages/TemplatesPage';
 import { PoliciesPage } from './pages/PoliciesPage';
 import { TestDeliveryPage } from './pages/TestDeliveryPage';
+import { NotificationsPage } from './pages/NotificationsPage';
+import { DeliveryMonitoringPage } from './pages/DeliveryMonitoringPage';
+import { DeveloperSettingsPage } from './pages/DeveloperSettingsPage';
+import { ProfilePage } from './pages/ProfilePage';
 
 // Components
 import { Sidebar } from './components/Sidebar';
@@ -22,16 +26,16 @@ import { TopNav } from './components/TopNav';
 
 interface ProtectedLayoutProps {
   children: React.ReactNode;
-  tenantInfo: TenantInfo | null;
-  onLogout: () => void;
 }
 
-const ProtectedLayout = ({ children, tenantInfo, onLogout }: ProtectedLayoutProps) => {
+const ProtectedLayout = ({ children }: ProtectedLayoutProps) => {
+  const { tenant } = useTenant();
+
   return (
     <div className="flex h-screen bg-slate-50 md:pt-0 pt-16">
-      <Sidebar onLogout={onLogout} tenantName={tenantInfo?.organizationName} />
+      <Sidebar onLogout={() => {}} tenantName={tenant?.organizationName} />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <TopNav tenantInfo={tenantInfo} />
+        <TopNav tenantInfo={tenant} />
         <main className="flex-1 overflow-y-auto">
           {children}
         </main>
@@ -41,15 +45,15 @@ const ProtectedLayout = ({ children, tenantInfo, onLogout }: ProtectedLayoutProp
 };
 
 const ProtectedRoute = ({ 
-  children, 
-  isAuthenticated, 
-  isLoading 
+  children,
+  requiresActiveStatus = true
 }: { 
   children: React.ReactNode;
-  isAuthenticated: boolean;
-  isLoading: boolean;
+  requiresActiveStatus?: boolean;
 }) => {
-  if (isLoading) {
+  const { tenant, loading, isSuspended } = useTenant();
+
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -60,50 +64,21 @@ const ProtectedRoute = ({
     );
   }
 
-  if (!isAuthenticated) {
+  if (!tenant) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (requiresActiveStatus && isSuspended) {
+    return <AccessDeniedPage />;
   }
 
   return children;
 };
 
-export const App = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [tenantInfo, setTenantInfo] = useState<TenantInfo | null>(null);
+const AppRoutes = () => {
+  const { tenant, loading } = useTenant();
 
-  // Initialize authentication on app load
-  useEffect(() => {
-    const initAuth = async () => {
-      try {
-        if (httpClient.hasAuth()) {
-          const info = await httpClient.get<TenantInfo>(apiEndpoints.tenant.me);
-          setTenantInfo(info);
-          setIsAuthenticated(true);
-        }
-      } catch (error) {
-        httpClient.clearAuth();
-        setIsAuthenticated(false);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    initAuth();
-  }, []);
-
-  const handleLogin = (apiKey: string) => {
-    httpClient.setApiKey(apiKey);
-    setIsAuthenticated(true);
-  };
-
-  const handleLogout = () => {
-    httpClient.clearAuth();
-    setIsAuthenticated(false);
-    setTenantInfo(null);
-  };
-
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50">
         <div className="text-center">
@@ -115,86 +90,149 @@ export const App = () => {
   }
 
   return (
+    <Routes>
+      {/* Login Route - Public */}
+      <Route
+        path="/login"
+        element={
+          tenant ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <LoginPage />
+          )
+        }
+      />
+
+      {/* Signup Route - Public */}
+      <Route
+        path="/signup"
+        element={
+          tenant ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <SignupPage />
+          )
+        }
+      />
+
+      {/* Access Denied Route */}
+      <Route
+        path="/access-denied"
+        element={
+          <ProtectedRoute>
+            <AccessDeniedPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Profile Route - Protected */}
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute requiresActiveStatus={false}>
+            <ProtectedLayout>
+              <ProfilePage />
+            </ProtectedLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Protected Routes */}
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute requiresActiveStatus={true}>
+            <ProtectedLayout>
+              <DashboardPage />
+            </ProtectedLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/templates"
+        element={
+          <ProtectedRoute requiresActiveStatus={true}>
+            <ProtectedLayout>
+              <TemplatesPage />
+            </ProtectedLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/policies"
+        element={
+          <ProtectedRoute requiresActiveStatus={true}>
+            <ProtectedLayout>
+              <PoliciesPage />
+            </ProtectedLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/test-delivery"
+        element={
+          <ProtectedRoute requiresActiveStatus={true}>
+            <ProtectedLayout>
+              <TestDeliveryPage />
+            </ProtectedLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute requiresActiveStatus={true}>
+            <ProtectedLayout>
+              <NotificationsPage />
+            </ProtectedLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/delivery-monitoring"
+        element={
+          <ProtectedRoute requiresActiveStatus={true}>
+            <ProtectedLayout>
+              <DeliveryMonitoringPage />
+            </ProtectedLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/developer-settings"
+        element={
+          <ProtectedRoute requiresActiveStatus={true}>
+            <ProtectedLayout>
+              <DeveloperSettingsPage />
+            </ProtectedLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Default Route */}
+      <Route
+        path="/"
+        element={<Navigate to={tenant ? '/dashboard' : '/login'} replace />}
+      />
+
+      {/* 404 Route */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+};
+
+export const App = () => {
+  return (
     <Router>
-      <Routes>
-        {/* Login Route - Public */}
-        <Route
-          path="/login"
-          element={
-            isAuthenticated ? (
-              <Navigate to="/dashboard" replace />
-            ) : (
-              <LoginPage onLogin={handleLogin} />
-            )
-          }
-        />
-
-        {/* Protected Routes */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
-              <ProtectedLayout 
-                tenantInfo={tenantInfo} 
-                onLogout={handleLogout}
-              >
-                <DashboardPage tenantInfo={tenantInfo} />
-              </ProtectedLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/templates"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
-              <ProtectedLayout 
-                tenantInfo={tenantInfo} 
-                onLogout={handleLogout}
-              >
-                <TemplatesPage />
-              </ProtectedLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/policies"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
-              <ProtectedLayout 
-                tenantInfo={tenantInfo} 
-                onLogout={handleLogout}
-              >
-                <PoliciesPage />
-              </ProtectedLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/test-delivery"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
-              <ProtectedLayout 
-                tenantInfo={tenantInfo} 
-                onLogout={handleLogout}
-              >
-                <TestDeliveryPage />
-              </ProtectedLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Default Route */}
-        <Route
-          path="/"
-          element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />}
-        />
-
-        {/* 404 Route */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <TenantProvider>
+        <AppRoutes />
+      </TenantProvider>
     </Router>
   );
 };

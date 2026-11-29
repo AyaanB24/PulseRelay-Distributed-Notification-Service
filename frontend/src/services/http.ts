@@ -1,6 +1,6 @@
 /**
  * HTTP Client Service
- * Centralized Axios instance with interceptors
+ * Centralized Axios instance with interceptors for both API key and JWT authentication
  */
 
 import axios, { AxiosInstance, AxiosError, AxiosRequestConfig } from 'axios';
@@ -9,9 +9,15 @@ import { apiConfig } from '../config/api';
 class HttpClient {
   private client: AxiosInstance;
   private apiKey: string | null = null;
+  private accessToken: string | null = null;
+  private refreshToken: string | null = null;
+  private isRefreshing = false;
+  private refreshSubscribers: Array<(token: string) => void> = [];
 
   constructor() {
     this.apiKey = localStorage.getItem('apiKey');
+    this.accessToken = localStorage.getItem('accessToken');
+    this.refreshToken = localStorage.getItem('refreshToken');
 
     this.client = axios.create({
       baseURL: apiConfig.fullUrl,
@@ -19,10 +25,15 @@ class HttpClient {
       headers: apiConfig.headers
     });
 
-    // Request interceptor - add API key
+    // Request interceptor - add authentication
     this.client.interceptors.request.use(
       (config) => {
-        if (this.apiKey && !config.headers[apiConfig.adminSecretHeader]) {
+        // Add JWT Bearer token if available
+        if (this.accessToken) {
+          config.headers[apiConfig.authorizationHeader] = `Bearer ${this.accessToken}`;
+        }
+        // Otherwise add API key if available
+        else if (this.apiKey && !config.headers[apiConfig.adminSecretHeader]) {
           config.headers[apiConfig.apiKeyHeader] = this.apiKey;
         }
         return config;
@@ -30,32 +41,117 @@ class HttpClient {
       (error) => Promise.reject(error)
     );
 
-    // Response interceptor - handle errors
+    // Response interceptor - handle errors and token refresh
     this.client.interceptors.response.use(
       (response) => response,
       (error: AxiosError) => {
-        if (error.response?.status === 401) {
+        const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean };
+
+        if (error.response?.status === 401 && !originalRequest._retry) {
+          // Try to refresh token
+          if (this.refreshToken) {
+            if (!this.isRefreshing) {
+              this.isRefreshing = true;
+
+              return this.client
+                .post('/v1/auth/refresh', {}, {
+                  headers: {
+                    [apiConfig.refreshTokenHeader]: this.refreshToken
+                  }
+                })
+                .then((response) => {
+                  const { accessToken, refreshToken } = response.data;
+                  this.setTokens(accessToken, refreshToken);
+                  this.isRefreshing = false;
+
+                  // Notify all subscribers of the new token
+                  this.refreshSubscribers.forEach((cb) => cb(accessToken));
+                  this.refreshSubscribers = [];
+
+                  // Retry original request
+                  originalRequest._retry = true;
+                  if (originalRequest.headers) {
+                    originalRequest.headers[apiConfig.authorizationHeader] = `Bearer ${accessToken}`;
+                  }
+                  return this.client(originalRequest);
+                })
+                .catch((err) => {
+                  this.clearAuth();
+                  this.isRefreshing = false;
+                  this.redirectToLogin();
+                  return Promise.reject(err);
+                });
+            } else {
+              // Wait for refresh to complete
+              return new Promise((resolve) => {
+                this.refreshSubscribers.push((token: string) => {
+                  if (originalRequest.headers) {
+                    originalRequest.headers[apiConfig.authorizationHeader] = `Bearer ${token}`;
+                  }
+                  resolve(this.client(originalRequest));
+                });
+              });
+            }
+          } else {
+            // No refresh token available, redirect to login
+            this.clearAuth();
+            this.redirectToLogin();
+          }
+        } else if (error.response?.status === 401) {
           // Clear auth on 401
           this.clearAuth();
-          window.location.href = '/login';
+          this.redirectToLogin();
         }
+
         return Promise.reject(error);
       }
     );
   }
+
+  private redirectToLogin(): void {
+    const currentPath = window.location.pathname;
+    if (currentPath !== '/login') {
+      window.location.href = '/login?reason=expired';
+    }
+  }
+
+  // ===== API Key Methods (Legacy) =====
 
   setApiKey(key: string): void {
     this.apiKey = key;
     localStorage.setItem('apiKey', key);
   }
 
+  // ===== JWT Methods =====
+
+  setTokens(accessToken: string, refreshToken: string): void {
+    this.accessToken = accessToken;
+    this.refreshToken = refreshToken;
+    localStorage.setItem('accessToken', accessToken);
+    localStorage.setItem('refreshToken', refreshToken);
+  }
+
+  getAccessToken(): string | null {
+    return this.accessToken;
+  }
+
+  getRefreshToken(): string | null {
+    return this.refreshToken;
+  }
+
+  // ===== General Auth =====
+
   clearAuth(): void {
     this.apiKey = null;
+    this.accessToken = null;
+    this.refreshToken = null;
     localStorage.removeItem('apiKey');
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
   }
 
   hasAuth(): boolean {
-    return this.apiKey !== null;
+    return this.apiKey !== null || this.accessToken !== null;
   }
 
   /**
@@ -89,7 +185,7 @@ class HttpClient {
   /**
    * DELETE request
    */
-  delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+  ['delete']<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     return this.client.delete<T>(url, config).then(res => res.data);
   }
 

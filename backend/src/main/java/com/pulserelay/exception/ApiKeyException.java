@@ -1,7 +1,7 @@
 package com.pulserelay.exception;
 
 /**
- * Exception thrown when API key operations fail or authentication fails.
+ * Exception thrown when API key authentication fails
  */
 public class ApiKeyException extends RuntimeException {
 

@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,6 +39,7 @@ public class NotificationTemplateController {
      * POST /api/v1/notification-templates
      */
     @PostMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<NotificationTemplateResponse> createTemplate(
             Authentication authentication,
             @Valid @RequestBody NotificationTemplateRequest request) {
@@ -56,6 +58,7 @@ public class NotificationTemplateController {
      * GET /api/v1/notification-templates
      */
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<NotificationTemplateResponse>> listTemplates(Authentication authentication) {
         log.info("GET /notification-templates - Listing templates");
 
@@ -71,6 +74,7 @@ public class NotificationTemplateController {
      * GET /api/v1/notification-templates/{templateId}
      */
     @GetMapping("/{templateId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<NotificationTemplateResponse> getTemplate(
             Authentication authentication,
             @PathVariable UUID templateId) {
@@ -88,6 +92,7 @@ public class NotificationTemplateController {
      * PUT /api/v1/notification-templates/{templateId}
      */
     @PutMapping("/{templateId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<NotificationTemplateResponse> updateTemplate(
             Authentication authentication,
             @PathVariable UUID templateId,
@@ -106,6 +111,7 @@ public class NotificationTemplateController {
      * PATCH /api/v1/notification-templates/{templateId}/enable
      */
     @PatchMapping("/{templateId}/enable")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<NotificationTemplateResponse> enableTemplate(
             Authentication authentication,
             @PathVariable UUID templateId) {
@@ -123,6 +129,7 @@ public class NotificationTemplateController {
      * PATCH /api/v1/notification-templates/{templateId}/disable
      */
     @PatchMapping("/{templateId}/disable")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<NotificationTemplateResponse> disableTemplate(
             Authentication authentication,
             @PathVariable UUID templateId) {
@@ -140,6 +147,7 @@ public class NotificationTemplateController {
      * DELETE /api/v1/notification-templates/{templateId}
      */
     @DeleteMapping("/{templateId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> deleteTemplate(
             Authentication authentication,
             @PathVariable UUID templateId) {
@@ -158,6 +166,7 @@ public class NotificationTemplateController {
      * Note: Using /render suffix to avoid conflict with POST {id}
      */
     @PostMapping("/render")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<TemplateRenderResponse> renderTemplate(
             Authentication authentication,
             @Valid @RequestBody TemplateRenderRequest request) {

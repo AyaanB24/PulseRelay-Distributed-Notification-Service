@@ -11,9 +11,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "api_keys", indexes = {
-    @Index(name = "idx_tenant_id", columnList = "tenant_id"),
-    @Index(name = "idx_key_hash", columnList = "key_hash", unique = true),
-    @Index(name = "idx_status", columnList = "status")
+    @Index(name = "idx_api_key_hash", columnList = "key_hash", unique = true),
+    @Index(name = "idx_api_key_tenant_id", columnList = "tenant_id")
 })
 @Data
 @NoArgsConstructor
@@ -30,35 +29,30 @@ public class ApiKey {
     @JoinColumn(name = "tenant_id", nullable = false)
     private Tenant tenant;
 
-    /**
-     * SHA-256 hash of the API key.
-     * The original key is never stored.
-     */
-    @Column(name = "key_hash", nullable = false, unique = true, length = 64)
-    private String keyHash;
-
-    /**
-     * Human-readable name for this API key.
-     * Helps identify which key is being used.
-     */
     @Column(name = "name", nullable = false, length = 255)
     private String name;
 
-    /**
-     * Status of the API key: ACTIVE or REVOKED
-     */
+    @Column(name = "key_hash", nullable = false, unique = true, length = 255)
+    private String keyHash;
+
+    @Column(name = "key_prefix", nullable = false, length = 10)
+    private String keyPrefix;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private ApiKeyStatus status;
+
+    @Column(name = "last_used_at")
+    private LocalDateTime lastUsedAt;
+
+    @Column(name = "expires_at")
+    private LocalDateTime expiresAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
-
-    @Column(name = "last_used_at")
-    private LocalDateTime lastUsedAt;
 
     @PrePersist
     protected void onCreate() {
@@ -76,6 +70,7 @@ public class ApiKey {
 
     public enum ApiKeyStatus {
         ACTIVE,
+        ROTATED,
         REVOKED
     }
 }

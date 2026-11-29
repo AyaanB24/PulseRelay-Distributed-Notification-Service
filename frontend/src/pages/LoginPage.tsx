@@ -1,22 +1,31 @@
 /**
  * Login Page
- * Authenticates user with API key
+ * Authenticates user with email/password or API key
+ * Maintains account isolation through tenant authentication
  */
 
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { authService } from '../services/auth';
+import { useTenant } from '../context/TenantContext';
+import { Key, AlertCircle } from 'lucide-react';
 
-interface LoginPageProps {
-  onLogin: (apiKey: string) => void;
-}
-
-export const LoginPage = ({ onLogin }: LoginPageProps) => {
+export const LoginPage = () => {
   const [apiKey, setApiKey] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { tenant, loading: tenantLoading, refreshTenant } = useTenant();
+  const [searchParams] = useSearchParams();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // If already authenticated, redirect to dashboard
+  useEffect(() => {
+    if (!tenantLoading && tenant) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [tenant, tenantLoading, navigate]);
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
@@ -28,83 +37,115 @@ export const LoginPage = ({ onLogin }: LoginPageProps) => {
     }
 
     try {
-      onLogin(apiKey);
-      navigate('/dashboard');
+      await authService.loginWithApiKey(apiKey);
+      await refreshTenant();
+      navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError('Failed to authenticate. Please check your API key.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to authenticate';
+      if (errorMessage.includes('401')) {
+        setError('Invalid API key. Please check and try again.');
+      } else if (errorMessage.includes('400')) {
+        setError('Invalid API key format.');
+      } else if (errorMessage.includes('500')) {
+        setError('Server error. Please try again later.');
+      } else {
+        setError(errorMessage || 'Failed to authenticate. Please check your API key.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  const showSessionExpiredMessage = searchParams.get('reason') === 'expired';
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-4 py-12">
       <div className="w-full max-w-md">
+        {/* Logo & Header */}
+        <div className="text-center mb-8">
+          <div className="inline-block mb-4">
+            <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-bold text-xl">
+              PR
+            </div>
+          </div>
+          <h1 className="text-4xl font-bold text-white mb-2">PulseRelay</h1>
+          <p className="text-slate-400">Distributed Notification Service</p>
+        </div>
+
         {/* Card */}
-        <div className="card">
-          {/* Header */}
-          <div className="mb-6 text-center">
-            <h1 className="text-3xl font-bold text-slate-900">PulseRelay</h1>
-            <p className="mt-2 text-slate-500">Notification Dashboard</p>
+        <div className="card bg-slate-800 border border-slate-700">
+          {/* Session Expired Message */}
+          {showSessionExpiredMessage && (
+            <div className="mb-4 p-4 rounded-lg bg-yellow-900/30 border border-yellow-700/50 flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-yellow-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm text-yellow-200">
+                  Your session has expired. Please sign in again.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Login Method Tabs */}
+          <div className="mb-6 flex gap-2 border-b border-slate-700">
+            <div className="flex-1">
+              <h3 className="px-4 py-3 font-medium text-sm text-blue-400">
+                <Key className="inline mr-2 h-4 w-4" />
+                API Key Authentication
+              </h3>
+            </div>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* API Key Input */}
+          {/* Error Message */}
+          {error && (
+            <div className="mb-4 p-4 rounded-lg bg-red-900/30 border border-red-700/50 flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-red-200">{error}</p>
+            </div>
+          )}
+
+          {/* API Key Form */}
+          <form onSubmit={handleEmailLogin} className="space-y-4">
             <div>
-              <label htmlFor="apiKey" className="text-label">
+              <label htmlFor="apiKey" className="text-sm font-medium text-slate-300 block mb-2">
                 API Key
               </label>
-              <input
-                id="apiKey"
-                type="password"
-                placeholder="pr_live_..."
-                value={apiKey}
-                onChange={(e) => {
-                  setApiKey(e.target.value);
-                  setError('');
-                }}
-                className="input-field w-full mt-1"
-                disabled={loading}
-              />
+              <div className="relative">
+                <Key className="absolute left-3 top-3 h-5 w-5 text-slate-500" />
+                <input
+                  id="apiKey"
+                  type="password"
+                  placeholder="pr_live_..."
+                  value={apiKey}
+                  onChange={(e) => {
+                    setApiKey(e.target.value);
+                    setError('');
+                  }}
+                  className="w-full pl-10 pr-3 py-2 rounded-lg bg-slate-700 border border-slate-600 text-white placeholder-slate-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
+                  disabled={loading}
+                  autoFocus
+                />
+              </div>
+              <p className="text-xs text-slate-400 mt-2">
+                💡 Use your tenant's API key for authentication. API keys are generated in the Developer Settings.
+              </p>
             </div>
 
-            {/* Error Message */}
-            {error && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200">
-                <p className="text-sm text-red-800">{error}</p>
-              </div>
-            )}
-
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full"
+              className="w-full py-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium hover:from-blue-700 hover:to-blue-800 disabled:from-slate-600 disabled:to-slate-700 transition-all duration-200 mt-6"
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? 'Authenticating...' : 'Sign In'}
             </button>
           </form>
-
-          {/* Footer */}
-          <div className="mt-6 pt-6 border-t border-slate-200">
-            <p className="text-xs text-slate-500 text-center">
-              Don't have an API key?{' '}
-              <span className="font-medium text-slate-700">
-                Contact your administrator
-              </span>
-            </p>
-          </div>
         </div>
 
-        {/* Help Text */}
-        <p className="mt-4 text-center text-xs text-slate-500">
-          For development, use the admin secret to register a tenant:
-          <br />
-          <code className="block mt-2 p-2 bg-slate-800 text-slate-100 rounded text-xs">
-            curl -X POST http://localhost:8084/api/v1/admin/tenants
-          </code>
-        </p>
+        {/* Footer Info */}
+        <div className="mt-8 text-center text-sm text-slate-400">
+          <p className="mb-3">🔒 Account Isolation</p>
+          <p className="text-xs">Your account and data are completely isolated within your organization.</p>
+        </div>
       </div>
     </div>
   );

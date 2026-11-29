@@ -1,12 +1,11 @@
 package com.pulserelay.repository;
 
 import com.pulserelay.entity.ApiKey;
-import com.pulserelay.entity.Tenant;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,26 +13,30 @@ import java.util.UUID;
 public interface ApiKeyRepository extends JpaRepository<ApiKey, UUID> {
 
     /**
-     * Find an API key by its SHA-256 hash.
-     * Used during authentication.
+     * Find API key by key hash with eager fetch of tenant
+     * Uses JOIN FETCH to load tenant immediately (avoids lazy initialization exception in filter)
      */
-    Optional<ApiKey> findByKeyHash(String keyHash);
+    @Query("SELECT ak FROM ApiKey ak JOIN FETCH ak.tenant WHERE ak.keyHash = :keyHash AND ak.status = :status")
+    Optional<ApiKey> findByKeyHashAndStatus(String keyHash, ApiKey.ApiKeyStatus status);
 
     /**
-     * Find an active API key by its hash with tenant information.
-     * Ensures the key is active and retrieves tenant details in one query.
+     * Find all active API keys for a tenant with eager fetch
+     * Uses ak.tenant.id because tenant is the relationship, not tenantId
      */
-    @Query("SELECT ak FROM ApiKey ak JOIN FETCH ak.tenant " +
-           "WHERE ak.keyHash = :keyHash AND ak.status = 'ACTIVE'")
-    Optional<ApiKey> findActiveKeyWithTenant(@Param("keyHash") String keyHash);
+    @Query("SELECT ak FROM ApiKey ak JOIN FETCH ak.tenant WHERE ak.tenant.id = :tenantId AND ak.status = :status")
+    List<ApiKey> findByTenantIdAndStatus(UUID tenantId, ApiKey.ApiKeyStatus status);
 
     /**
-     * Find all API keys for a tenant.
+     * Find all API keys for a tenant (including inactive) with eager fetch
+     * Uses ak.tenant.id because tenant is the relationship, not tenantId
      */
-    Optional<ApiKey> findByTenantAndName(Tenant tenant, String name);
+    @Query("SELECT ak FROM ApiKey ak JOIN FETCH ak.tenant WHERE ak.tenant.id = :tenantId")
+    List<ApiKey> findByTenantId(UUID tenantId);
 
     /**
-     * Check if an API key with the given hash exists.
+     * Find all API keys by status with eager fetch of tenant
+     * Used during authentication to check all active keys
      */
-    boolean existsByKeyHash(String keyHash);
+    @Query("SELECT ak FROM ApiKey ak JOIN FETCH ak.tenant WHERE ak.status = :status")
+    List<ApiKey> findByStatus(ApiKey.ApiKeyStatus status);
 }

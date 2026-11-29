@@ -75,7 +75,7 @@ public class TenantAdminController {
         Tenant tenant = tenantService.registerTenant(request);
 
         // Generate an API key for the tenant
-        String apiKey = apiKeyService.createApiKey(tenant, "default");
+        String apiKey = apiKeyService.createApiKeyForTenant(tenant.getId(), "default");
 
         // Build response (API key shown only once)
         TenantRegistrationResponse response = TenantRegistrationResponse.from(

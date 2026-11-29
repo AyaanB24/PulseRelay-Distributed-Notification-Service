@@ -1,13 +1,94 @@
 spring:
+  application:
+    name: pulserelay
+
+  mvc:
+    static-path-pattern: /static/**
+    resources:
+      add-mappings: false
+
+  # Test Database - H2 (in-memory)
   datasource:
     url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     driver-class-name: org.h2.Driver
     username: sa
     password:
-  jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
-    hibernate:
-      ddl-auto: create-drop
+
+  # H2 Configuration
   h2:
     console:
-      enabled: true
+      enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: false
+        jdbc:
+          batch_size: 20
+          fetch_size: 50
+        # H2 compatibility settings
+        jdbc.lob.non_contextual_creation: true
+
+  # Flyway disabled for tests (uses ddl-auto instead)
+  flyway:
+    enabled: false
+    baselineOnMigrate: false
+
+  # Kafka Configuration for Tests (may be unused if Kafka is unavailable)
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 0
+    consumer:
+      bootstrap-servers: localhost:9092
+      group-id: pulserelay-consumer-group-test
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.pulserelay.*"
+
+  logging:
+    level:
+      root: INFO
+      com.pulserelay: DEBUG
+      org.hibernate: WARN
+      org.springframework.web: WARN
+
+# PulseRelay Application Configuration
+pulserelay:
+  admin:
+    secret: test-admin-secret
+
+  outbox:
+    poll-interval: 5000
+    max-retries: 5
+    initial-backoff-ms: 1000
+
+  kafka:
+    topic:
+      notifications: notification-events-test
+
+  provider:
+    email:
+      type: mock  # Use mock for tests, not SMTP
+
+  retry:
+    policy:
+      max-attempts: 5
+      initial-delay-ms: 1000
+      max-delay-ms: 60000
+      backoff-multiplier: 2.0
+
+server:
+  port: 8084
+  servlet:
+    context-path: /api

@@ -10,9 +10,9 @@ spring:
 
   # Database Configuration
   datasource:
-    url: jdbc:postgresql://localhost:5432/pulserelay_dev
-    username: postgres
-    password: root123
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/pulserelay_dev}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:change_me_in_production}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -88,7 +88,7 @@ spring:
 pulserelay:
   # Admin secret for tenant management endpoints
   admin:
-    secret: admin-secret-key-2026
+    secret: ${PULSERELAY_ADMIN_SECRET:change_me_in_production}
 
   # Outbox Pattern Configuration (Phase 05)
   outbox:

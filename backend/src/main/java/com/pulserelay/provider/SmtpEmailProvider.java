@@ -49,13 +49,19 @@ public class SmtpEmailProvider implements NotificationProvider {
     public DeliveryResult send(DeliveryRequest request) {
         try {
             if (!isAvailable()) {
+                log.error("SMTP provider NOT available: mailSender={}, fromAddress={}", 
+                        mailSender != null ? "present" : "null", 
+                        fromAddress != null ? "set" : "not set");
                 return DeliveryResult.builder()
                         .status(DeliveryResult.DeliveryStatus.FAILED)
                         .errorCode("PROVIDER_NOT_CONFIGURED")
-                        .errorMessage("SMTP provider is not configured")
+                        .errorMessage("SMTP provider is not configured - fromAddress=" + (fromAddress != null ? "set" : "null"))
                         .isRetryable(false)
                         .build();
             }
+
+            log.info("SMTP Provider available. Preparing email: to={}, subject={}", 
+                    request.getRecipient(), request.getSubject());
 
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromAddress);
@@ -63,9 +69,10 @@ public class SmtpEmailProvider implements NotificationProvider {
             message.setSubject(request.getSubject());
             message.setText(request.getBody());
 
+            log.info("Sending email via SMTP to: {}", request.getRecipient());
             mailSender.send(message);
 
-            log.info("Email sent successfully to {}", request.getRecipient());
+            log.info("Email sent successfully to {} from {}", request.getRecipient(), fromAddress);
 
             return DeliveryResult.builder()
                     .status(DeliveryResult.DeliveryStatus.ACCEPTED)  // SMTP acceptance, not delivery confirmation
@@ -74,7 +81,8 @@ public class SmtpEmailProvider implements NotificationProvider {
                     .build();
 
         } catch (Exception e) {
-            log.error("Failed to send email to {}: {}", request.getRecipient(), e.getMessage(), e);
+            log.error("FAILED to send email to {}: {} | Error: {}", 
+                    request.getRecipient(), e.getClass().getSimpleName(), e.getMessage(), e);
 
             // Determine if error is retryable
             boolean isRetryable = isRetryableError(e);

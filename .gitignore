@@ -1,0 +1,49 @@
+# Environment files (never commit)
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+target/
+dist/
+build/
+*.class
+*.jar
+*.war
+
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# macOS
+.DS_Store
+
+# Temporary files
+*.log
+*.tmp
+*.bak
+
+# Frontend
+frontend/dist
+frontend/build
+frontend/.env.local
+
+# Backend
+backend/target
+backend/.env.local
+
+# Startup scripts with secrets (use .env instead)
+backend/start-backend.ps1
+backend/start-backend.bat
+backend/test-smtp.bat
+
+# Debug files
+backend/debug-notification.sql

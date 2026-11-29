@@ -20,7 +20,9 @@ public class MailConfig {
 
     @Bean
     public JavaMailSender javaMailSender() {
+        log.info("============================================");
         log.info("Configuring JavaMailSender for SMTP");
+        log.info("============================================");
         
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
         
@@ -31,9 +33,16 @@ public class MailConfig {
         String password = System.getenv("PULSERELAY_SMTP_PASSWORD");
         String auth = System.getenv("PULSERELAY_SMTP_AUTH");
         String starttls = System.getenv("PULSERELAY_SMTP_STARTTLS");
+        String from = System.getenv("PULSERELAY_SMTP_FROM");
         
-        log.info("SMTP Configuration: host={}, port={}, username={}, auth={}, starttls={}", 
-                host, port, username, auth, starttls);
+        log.info("Environment Variables:");
+        log.info("  PULSERELAY_SMTP_HOST={}", host);
+        log.info("  PULSERELAY_SMTP_PORT={}", port);
+        log.info("  PULSERELAY_SMTP_USERNAME={}", username);
+        log.info("  PULSERELAY_SMTP_PASSWORD={}", password != null && !password.isBlank() ? "***set***" : "NOT SET");
+        log.info("  PULSERELAY_SMTP_AUTH={}", auth);
+        log.info("  PULSERELAY_SMTP_STARTTLS={}", starttls);
+        log.info("  PULSERELAY_SMTP_FROM={}", from);
         
         // Set basic properties
         mailSender.setHost(host != null ? host : "localhost");
@@ -50,7 +59,12 @@ public class MailConfig {
         props.put("mail.smtp.timeout", "5000");
         props.put("mail.smtp.writetimeout", "5000");
         
-        log.info("JavaMailSender configured successfully");
+        log.info("JavaMailSender configured:");
+        log.info("  Host: {}", mailSender.getHost());
+        log.info("  Port: {}", mailSender.getPort());
+        log.info("  Username: {}", mailSender.getUsername());
+        log.info("============================================");
+        
         return mailSender;
     }
 }

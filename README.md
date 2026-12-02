@@ -1,6 +1,6 @@
 # PulseRelay
 
-**A developer-facing notification orchestration platform.** Applications send a single API request; PulseRelay handles channel routing, templating, retries, rate limiting, provider failover, and delivery tracking across Email, SMS, and Push.
+**A developer-facing notification orchestration platform.** Applications send a single API request, PulseRelay handles channel routing, templating, retries, rate limiting, provider failover, and delivery tracking across Email, SMS, and Push.
 
 [![Java](https://img.shields.io/badge/Java-17-orange)]()
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-brightgreen)]()
